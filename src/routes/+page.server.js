@@ -1,41 +1,69 @@
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ url, fetch }) {
     const query = url.searchParams.get('query')?.trim() ?? '';
+    const selectedSort = url.searchParams.get('sort') || 'relevance';
+    const requestedPage = Number(url.searchParams.get('page') || 1);
+    const yearFrom = url.searchParams.get('yearFrom') || '';
+    const yearTo = url.searchParams.get('yearTo') || '';
+    const openAccess = url.searchParams.get('openAccess') === 'true';
 
-    const empty = {
+    const sort = ['relevance', 'newest', 'oldest', 'citations'].includes(selectedSort)
+        ? selectedSort
+        : 'relevance';
+
+    const page = Number.isInteger(requestedPage)
+        ? Math.min(1000, Math.max(1, requestedPage))
+        : 1;
+
+    const defaults = {
         query,
+        sort,
+        page,
+        yearFrom,
+        yearTo,
+        openAccess,
         papers: [],
         total: 0,
+        totalPages: 0,
         error: null
     };
 
     if (!query) {
-        return empty;
+        return defaults;
     }
 
+    const params = new URLSearchParams({
+        query,
+        page: String(page),
+        sort,
+        yearFrom,
+        yearTo,
+        openAccess: String(openAccess)
+    });
+
     try {
-        const response = await fetch(
-            `/api/search?query=${encodeURIComponent(query)}`
-        );
+        const response = await fetch(`/api/search?${params}`);
+        const result = await response.json();
 
         if (!response.ok) {
             return {
-                ...empty,
-                error: `Search failed (${response.status})`
+                ...defaults,
+                error: result.error || `Search failed (${response.status})`
             };
         }
 
-        const result = await response.json();
-
         return {
-            query,
+            ...defaults,
             papers: result.results,
             total: result.meta.count,
-            error: null
+            totalPages: Math.min(
+                1000,
+                Math.ceil(result.meta.count / 10)
+            )
         };
     } catch {
         return {
-            ...empty,
+            ...defaults,
             error: 'Unable to connect to the research API.'
         };
     }

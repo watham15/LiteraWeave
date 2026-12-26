@@ -37,7 +37,7 @@
         {/if}
     </div>
 
-    <h2 class="mt-2 text-lg font-semibold leading-snug">
+    <h2 class="font-paper mt-2 text-xl font-semibold leading-snug">
         <a
             href={paper.doi || paper.id}
             target="_blank"
@@ -48,7 +48,7 @@
         </a>
     </h2>
 
-    <p class="mt-2 text-sm text-stone-600">
+    <p class="font-paper mt-4 text-base leading-relaxed text-stone-600">
         {authors}
 
         {#if paper.authorships?.length > 5}

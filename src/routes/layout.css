@@ -1,3 +1,27 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
+
+@import url('https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Golos+Text:wght@400..900&family=Newsreader:wght@200..800&family=STIX+Two+Text:ital,wght@0,400..700;1,400..700&display=swap');
+
+@import "tailwindcss";
+
+@plugin "@tailwindcss/typography";
+@plugin "@tailwindcss/forms";
+
+@theme {
+    --font-sans: "Golos Text", sans-serif;
+    --font-serif: "Newsreader", serif;
+    --font-paper: "STIX Two Text", serif;
+    --font-mono: "Fragment Mono", monospace;
+}
+
+@layer base {
+    body {
+        @apply font-sans;
+    }
+
+    h1, h2, h3 {
+        @apply font-serif;
+    }
+}
