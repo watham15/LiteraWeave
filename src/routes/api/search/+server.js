@@ -67,11 +67,16 @@ export async function GET({ url, fetch }) {
     );
 
     if (!response.ok) {
-        return Response.json(
-            { error: 'OpenAlex API request failed' },
-            { status: response.status }
-        );
-    }
+    console.error('OpenAlex API error:', response.status);
+
+    return Response.json(
+        {
+            status: response.status,
+            error: `OpenAlex API request failed (${response.status})`
+        },
+        { status: response.status }
+    );
+}
 
     return Response.json(await response.json());
 }
