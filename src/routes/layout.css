@@ -1,27 +1,58 @@
-@import 'tailwindcss';
-@plugin '@tailwindcss/forms';
-@plugin '@tailwindcss/typography';
-
 @import url('https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Golos+Text:wght@400..900&family=Newsreader:wght@200..800&family=STIX+Two+Text:ital,wght@0,400..700;1,400..700&display=swap');
 
-@import "tailwindcss";
+@import 'tailwindcss';
 
-@plugin "@tailwindcss/typography";
-@plugin "@tailwindcss/forms";
+@plugin '@tailwindcss/typography';
+@plugin '@tailwindcss/forms';
 
 @theme {
-    --font-sans: "Golos Text", sans-serif;
-    --font-serif: "Newsreader", serif;
-    --font-paper: "STIX Two Text", serif;
-    --font-mono: "Fragment Mono", monospace;
+	--font-sans: 'Golos Text', sans-serif;
+	--font-serif: 'Newsreader', serif;
+	--font-paper: 'STIX Two Text', serif;
+	--font-mono: 'Fragment Mono', monospace;
+
+	--color-canvas: #fff5f5;
+	--color-surface: #fff5f5;
+	--color-ink: #4a4a4a;
+
+	--color-primary: #e2b4bd;
+	--color-primary-ink: #4a4a4a;
+	--color-primary-hover: #f7d6d0;
+
+	--color-selected: #f7d6d0;
+	--color-selected-ink: #4a4a4a;
+
+	--color-muted: color-mix(in srgb, #4a4a4a 82%, #fff5f5);
+	--color-accent: color-mix(in srgb, #4a4a4a 78%, #e2b4bd);
+
+	--color-line: color-mix(in srgb, #e2b4bd 62%, #fff5f5);
+	--color-control: color-mix(in srgb, #4a4a4a 48%, #e2b4bd);
+
+	--color-hover: color-mix(in srgb, #f7d6d0 38%, #fff5f5);
 }
 
 @layer base {
-    body {
-        @apply font-sans;
-    }
+	html {
+		color-scheme: light only;
+	}
 
-    h1, h2, h3 {
-        @apply font-serif;
-    }
+	body {
+		@apply bg-canvas font-sans text-ink antialiased;
+	}
+
+	h1,
+	h2,
+	h3 {
+		@apply font-serif;
+	}
+
+	::selection {
+		background: #e2b4bd;
+		color: #4a4a4a;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
 }

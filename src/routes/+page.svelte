@@ -1,226 +1,250 @@
 <script>
-    import { navigating } from '$app/state';
-    import PaperCard from '#lib/components/PaperCard.svelte';
-    import SearchFilters from '#lib/components/SearchFilters.svelte';
+	import { navigating } from '$app/state';
+	import PaperCard from '#lib/components/PaperCard.svelte';
+	import SearchFilters from '#lib/components/SearchFilters.svelte';
 
-    /** @type {import('./$types').PageProps} */
-    let { data } = $props();
+	/** @type {import('./$types').PageProps} */
+	let { data } = $props();
 
-    let loading = $derived(navigating.to !== null);
+	let view = $state('list');
 
-    let pageNumbers = $derived(
-        Array.from(
-            { length: Math.min(5, data.totalPages) },
-            (_, i) => Math.max(
-                1,
-                Math.min(data.page - 2, data.totalPages - 4)
-            ) + i
-        )
-    );
+	let loading = $derived(navigating.to !== null);
 
-    /** @param {number} pageNumber */
-    function pageHref(pageNumber) {
-        const params = new URLSearchParams({
-            query: data.query,
-            sort: data.sort,
-            yearFrom: data.yearFrom,
-            yearTo: data.yearTo,
-            openAccess: String(data.openAccess),
-            page: String(pageNumber)
-        });
+	let pageNumbers = $derived(
+		Array.from(
+			{ length: Math.min(5, data.totalPages) },
+			(_, i) => Math.max(1, Math.min(data.page - 2, data.totalPages - 4)) + i
+		)
+	);
 
-        return `?${params}`;
-    }
+	/** @param {number} pageNumber */
+	function pageHref(pageNumber) {
+		const params = new URLSearchParams({
+			query: data.query,
+			sort: data.sort,
+			yearFrom: data.yearFrom,
+			yearTo: data.yearTo,
+			openAccess: String(data.openAccess),
+			page: String(pageNumber)
+		});
+
+		return `?${params}`;
+	}
 </script>
 
 <svelte:head>
-    <title>
-        {data.query ? `${data.query} — LiteraWeave` : 'LiteraWeave — Explore Research'}
-    </title>
+	<title>
+		{data.query ? `${data.query} — LiteraWeave` : 'LiteraWeave'}
+	</title>
 
-    <meta
-        name="description"
-        content="Explore academic literature, discover research papers and navigate scholarly connections."
-    />
+	<meta
+		name="description"
+		content="An independent interface for discovering and exploring academic literature."
+	/>
 </svelte:head>
 
 {#snippet searchForm()}
-    <form method="GET" class="flex gap-2">
-        <input
-            type="search"
-            name="query"
-            value={data.query}
-            placeholder="Search papers, topics or research..."
-            aria-label="Search research papers"
-            required
-            class="min-w-0 flex-1 rounded-lg border border-stone-300
-                   bg-white px-4 py-3 text-sm outline-none
-                   focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-        />
+	<form method="GET" class="flex gap-2">
+		<input
+			type="search"
+			name="query"
+			value={data.query}
+			placeholder="Search papers, topics or keywords"
+			aria-label="Search academic literature"
+			required
+			class="min-w-0 flex-1 rounded-md border border-line
+                   bg-surface px-4 py-3 text-sm text-ink
+                   placeholder:text-muted focus:border-accent
+                   focus:ring-0"
+		/>
 
-        <button
-            type="submit"
-            disabled={loading}
-            class="rounded-lg bg-stone-900 px-6 py-3 text-sm font-medium
-                   text-white transition hover:bg-stone-700 disabled:opacity-50"
-        >
-            {loading ? 'Searching...' : 'Search'}
-        </button>
-    </form>
+		<button
+			type="submit"
+			disabled={loading}
+			class="rounded-md bg-primary px-5 py-3 text-sm
+                   font-medium text-primary-ink transition-colors
+                   hover:bg-primary-hover disabled:opacity-50"
+		>
+			{loading ? 'Searching…' : 'Search'}
+		</button>
+	</form>
 {/snippet}
 
 <main>
-    {#if !data.query}
+	{#if !data.query}
+		<!-- Landing page -->
 
-        <!-- Landing page -->
+		<section class="mx-auto max-w-3xl px-6 pt-28 pb-32 sm:pt-40">
+			<h1 class="font-serif text-5xl tracking-tight text-ink sm:text-7xl">LiteraWeave</h1>
 
-        <section class="mx-auto max-w-3xl px-6 pt-28 pb-24">
-            <div class="text-center">
-                <h1 class="text-5xl font-semibold tracking-tight sm:text-6xl">
-                    Discover research.
-                    <span class="block text-indigo-600">Connect knowledge.</span>
-                </h1>
+			<p class="mt-5 max-w-xl font-paper text-xl leading-relaxed text-muted">
+				An independent research discovery tool for finding academic publications, exploring
+				scholarly literature and following connections between papers and their authors.
+			</p>
 
-                <p class="mx-auto mt-6 max-w-xl text-base leading-relaxed text-stone-500">
-                    LiteraWeave is a research discovery platform for exploring academic
-                    literature, finding relevant publications and understanding the
-                    connections between papers, authors and research topics.
-                </p>
-            </div>
+			<div class="mt-9">
+				{@render searchForm()}
+			</div>
 
-            <div class="mt-10">
-                {@render searchForm()}
-            </div>
+			<p class="mt-4 text-xs text-muted">
+				Scholarly data supplied by
+				<a
+					href="https://openalex.org"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="text-accent underline underline-offset-2"
+				>
+					OpenAlex
+				</a>.
+			</p>
+		</section>
+	{:else}
+		<!-- Search results page -->
 
-            <p class="mt-5 text-center text-xs text-stone-400">
-                Powered by OpenAlex and open scholarly data.
-            </p>
-        </section>
+		<section class="mx-auto max-w-6xl px-6 pt-10 pb-16">
+			{@render searchForm()}
 
-        <section class="mx-auto grid max-w-4xl gap-8 px-6 pb-20 sm:grid-cols-3">
-            <div class="border-t border-stone-300 pt-5">
-                <h2 class="font-semibold">Discover</h2>
-                <p class="mt-2 text-sm leading-relaxed text-stone-500">
-                    Find relevant academic publications across research disciplines.
-                </p>
-            </div>
+			<!-- Filters and layout controls -->
 
-            <div class="border-t border-stone-300 pt-5">
-                <h2 class="font-semibold">Explore</h2>
-                <p class="mt-2 text-sm leading-relaxed text-stone-500">
-                    Explore authors, abstracts, publication metadata and citation counts.
-                </p>
-            </div>
+			<div
+				class="mt-6 flex flex-wrap items-center justify-between
+                        gap-3 border-b border-line pb-4"
+			>
+				<SearchFilters
+					query={data.query}
+					sort={data.sort}
+					yearFrom={data.yearFrom}
+					yearTo={data.yearTo}
+					openAccess={data.openAccess}
+				/>
 
-            <div class="border-t border-stone-300 pt-5">
-                <h2 class="font-semibold">Access</h2>
-                <p class="mt-2 text-sm leading-relaxed text-stone-500">
-                    Discover openly available research and access original publications.
-                </p>
-            </div>
-        </section>
+				<div
+					role="group"
+					aria-label="Results layout"
+					class="flex overflow-hidden rounded-md border border-line"
+				>
+					<button
+						type="button"
+						onclick={() => (view = 'list')}
+						aria-pressed={view === 'list'}
+						class="px-3 py-2 text-xs transition-colors"
+						class:bg-selected={view === 'list'}
+						class:text-selected-ink={view === 'list'}
+						class:text-muted={view !== 'list'}
+					>
+						List
+					</button>
 
-    {:else}
+					<button
+						type="button"
+						onclick={() => (view = 'grid')}
+						aria-pressed={view === 'grid'}
+						class="border-l border-line px-3 py-2
+                               text-xs transition-colors"
+						class:bg-selected={view === 'grid'}
+						class:text-selected-ink={view === 'grid'}
+						class:text-muted={view !== 'grid'}
+					>
+						Grid
+					</button>
+				</div>
+			</div>
 
-        <!-- Search results page -->
+			<!-- Search result states -->
 
-        <section class="mx-auto max-w-4xl px-6 pt-10 pb-6">
-            {@render searchForm()}
+			{#if loading}
+				<p role="status" class="py-10 text-sm text-muted">Retrieving publications…</p>
+			{:else if data.error}
+				<p role="alert" class="my-6 border-l-2 border-primary px-4 py-3 text-sm text-ink">
+					{data.error}
+				</p>
+			{:else if data.papers.length > 0}
+				<div
+					class="flex flex-wrap justify-between gap-2 py-5
+                            text-xs text-muted"
+				>
+					<span>
+						{data.total.toLocaleString()} publications found
+					</span>
 
-            <div class="mt-5">
-                <SearchFilters
-                    query={data.query}
-                    sort={data.sort}
-                    yearFrom={data.yearFrom}
-                    yearTo={data.yearTo}
-                    openAccess={data.openAccess}
-                />
-            </div>
-        </section>
+					<span>
+						Page {data.page} of {data.totalPages}
+					</span>
+				</div>
 
-        <section class="mx-auto max-w-4xl px-6 pb-16" aria-live="polite">
-            {#if loading}
-                <p class="py-10 text-center text-stone-500">
-                    Retrieving publications...
-                </p>
+				<!-- Results container -->
 
-            {:else if data.error}
-                <p class="rounded-lg bg-red-50 p-4 text-sm text-red-700">
-                    {data.error}
-                </p>
+				<div
+					id="search-results"
+					class={view === 'grid' ? 'grid grid-cols-1 gap-4 md:grid-cols-2' : 'flex flex-col'}
+				>
+					{#each data.papers as paper (paper.id)}
+						<div
+							class={view === 'grid'
+								? 'min-w-0 rounded-md border border-line bg-surface px-5 [&>article]:border-b-0'
+								: 'min-w-0'}
+						>
+							<PaperCard {paper} />
+						</div>
+					{/each}
+				</div>
+			{:else}
+				<p class="py-10 text-sm text-muted">
+					No matching publications. Try a different query or adjust your filters.
+				</p>
+			{/if}
 
-            {:else if data.papers.length > 0}
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-4">
-                    <p class="text-sm text-stone-500">
-                        {data.total.toLocaleString()} results for
-                        <span class="font-medium text-stone-900">
-                            "{data.query}"
-                        </span>
-                    </p>
+			<!-- Pagination -->
 
-                    <span class="text-xs text-stone-400">
-                        Page {data.page} of {data.totalPages}
-                    </span>
-                </div>
+			{#if !loading && !data.error && data.totalPages > 1}
+				<nav
+					aria-label="Search pagination"
+					data-sveltekit-preload-data="off"
+					class="mt-10 flex flex-wrap items-center justify-center gap-1"
+				>
+					{#if data.page > 1}
+						<a
+							href={pageHref(Math.min(data.page - 1, data.totalPages))}
+							class="rounded-md px-3 py-2 text-sm
+                                   text-muted transition-colors
+                                   hover:bg-hover hover:text-ink"
+						>
+							← Previous
+						</a>
+					{/if}
 
-                {#each data.papers as paper (paper.id)}
-                    <PaperCard {paper} />
-                {/each}
+					{#each pageNumbers as number (number)}
+						<a
+							href={pageHref(number)}
+							aria-current={data.page === number ? 'page' : undefined}
+							class="rounded-md px-3 py-2 text-sm
+                                   transition-colors"
+							class:bg-selected={data.page === number}
+							class:text-selected-ink={data.page === number}
+							class:text-muted={data.page !== number}
+						>
+							{number}
+						</a>
+					{/each}
 
-            {:else}
-                <p class="py-10 text-center text-stone-500">
-                    No matching papers found. Try adjusting your search or filters.
-                </p>
-            {/if}
+					{#if data.page < data.totalPages}
+						<a
+							href={pageHref(data.page + 1)}
+							class="rounded-md px-3 py-2 text-sm
+                                   text-muted transition-colors
+                                   hover:bg-hover hover:text-ink"
+						>
+							Next →
+						</a>
+					{/if}
+				</nav>
 
-            {#if !loading && !data.error && data.totalPages > 1}
-                <nav
-                    aria-label="Search pagination"
-                    data-sveltekit-preload-data="off"
-                    class="mt-8 flex flex-wrap items-center justify-center gap-2"
-                >
-                    {#if data.page > 1}
-                        <a
-                            href={pageHref(Math.min(data.page - 1, data.totalPages))}
-                            class="rounded-lg border border-stone-200 px-3 py-2
-                                   text-sm hover:bg-stone-200"
-                        >
-                            ← Prev
-                        </a>
-                    {/if}
-
-                    {#each pageNumbers as number (number)}
-                        <a
-                            href={pageHref(number)}
-                            aria-current={data.page === number ? 'page' : undefined}
-                            class="rounded-lg border border-stone-200 px-4 py-2
-                                   text-sm transition hover:border-stone-900"
-                            class:bg-stone-900={data.page === number}
-                            class:text-white={data.page === number}
-                        >
-                            {number}
-                        </a>
-                    {/each}
-
-                    {#if data.page < data.totalPages}
-                        <a
-                            href={pageHref(data.page + 1)}
-                            class="rounded-lg border border-stone-200 px-3 py-2
-                                   text-sm hover:bg-stone-200"
-                        >
-                            Next →
-                        </a>
-                    {/if}
-                </nav>
-
-                {#if data.total > 10000}
-                    <p class="mt-4 text-center text-xs text-stone-400">
-                        Only the first 10,000 results are supported via pagination.
-                        Please use filters to narrow your search.
-                    </p>
-                {/if}
-            {/if}
-        </section>
-
-    {/if}
+				{#if data.total > 10000}
+					<p class="mt-5 text-center text-xs text-muted">
+						The first 10,000 results are accessible. Use filters to narrow your search.
+					</p>
+				{/if}
+			{/if}
+		</section>
+	{/if}
 </main>

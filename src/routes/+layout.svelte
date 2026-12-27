@@ -1,18 +1,18 @@
 <script>
-    import './layout.css';
-    import Navbar from '#lib/components/Navbar.svelte';
+	import './layout.css';
+	import Navbar from '#lib/components/Navbar.svelte';
 
-    let { children } = $props();
+	let { children } = $props();
 </script>
 
-<div class="flex min-h-screen flex-col bg-stone-50 text-stone-900 antialiased">
-    <Navbar />
+<div class="flex min-h-screen flex-col bg-canvas text-ink antialiased">
+	<Navbar />
 
-    <div class="flex-1">
-        {@render children()}
-    </div>
+	<div class="flex-1">
+		{@render children()}
+	</div>
 
-    <!-- <footer class="border-t border-stone-200 px-6 py-5">
+	<!-- <footer class="border-t border-stone-200 px-6 py-5">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
             <span class="text-sm font-semibold">
                 citefield.
