@@ -5,6 +5,8 @@ const sorts = new Map([
     ['citations', 'cited_by_count:desc']
 ]);
 
+import { OPENALEX_API_KEY } from '$app/env/private';
+
 /** @type {import('./$types').RequestHandler} */
 export async function GET({ url, fetch }) {
     const query = url.searchParams.get('query')?.trim();
@@ -62,21 +64,24 @@ export async function GET({ url, fetch }) {
         params.set('filter', filters.join(','));
     }
 
+    if (OPENALEX_API_KEY) {
+        params.set('api_key', OPENALEX_API_KEY);
+    }
     const response = await fetch(
         `https://api.openalex.org/works?${params}`
     );
 
     if (!response.ok) {
-    console.error('OpenAlex API error:', response.status);
+        console.error('OpenAlex API error:', response.status);
 
-    return Response.json(
-        {
-            status: response.status,
-            error: `OpenAlex API request failed (${response.status})`
-        },
-        { status: response.status }
-    );
-}
+        return Response.json(
+            {
+                status: response.status,
+                error: `OpenAlex API request failed (${response.status})`
+            },
+            { status: response.status }
+        );
+    }
 
     return Response.json(await response.json());
 }
