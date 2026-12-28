@@ -29,7 +29,6 @@
 	--color-control: color-mix(in srgb, #4a4a4a 48%, #e2b4bd);
 
 	--color-hover: color-mix(in srgb, #f7d6d0 38%, #fff5f5);
-
 }
 
 @layer base {
@@ -58,29 +57,29 @@
 	}
 }
 @layer base {
-    button:not(:disabled) {
-        cursor: pointer;
-    }
+	button:not(:disabled) {
+		cursor: pointer;
+	}
 }
 
 @layer components {
-    .action-control {
-        cursor: pointer;
+	.action-control {
+		cursor: pointer;
 
-        transition:
-            background-color 180ms ease,
-            color 180ms ease,
-            box-shadow 180ms ease,
-            transform 180ms ease;
-    }
+		transition:
+			background-color 180ms ease,
+			color 180ms ease,
+			box-shadow 180ms ease,
+			transform 180ms ease;
+	}
 
-    @media (prefers-reduced-motion: no-preference) {
-        .action-control:hover:not(:disabled) {
-            transform: translateY(-1px);
-        }
+	@media (prefers-reduced-motion: no-preference) {
+		.action-control:hover:not(:disabled) {
+			transform: translateY(-1px);
+		}
 
-        .action-control:active:not(:disabled) {
-            transform: scale(0.98);
-        }
-    }
+		.action-control:active:not(:disabled) {
+			transform: scale(0.98);
+		}
+	}
 }

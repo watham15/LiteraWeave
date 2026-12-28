@@ -1,13 +1,10 @@
-import {
-    readSearchParams,
-    searchWorks
-} from '#lib/server/search.js';
+import { readSearchParams, searchWorks } from '#lib/server/search.js';
 
 /** @type {import('./$types').RequestHandler} */
 export async function GET({ url, fetch, locals }) {
-    const user = await locals.getUser();
+	const user = await locals.getUser();
 
-    const params = readSearchParams(url, Boolean(user));
+	const params = readSearchParams(url, Boolean(user));
 
-    return searchWorks(params, fetch);
+	return searchWorks(params, fetch);
 }
