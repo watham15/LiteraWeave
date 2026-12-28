@@ -61,5 +61,9 @@
 			"version": "^26.15.1",
 			"onFail": "download"
 		}
+	},
+	"dependencies": {
+		"@supabase/ssr": "^0.12.7",
+		"@supabase/supabase-js": "^2.121.0"
 	}
 }
