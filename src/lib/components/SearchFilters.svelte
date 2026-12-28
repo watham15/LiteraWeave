@@ -1,188 +1,199 @@
 <script>
-	import { afterNavigate } from '$app/navigation';
+    import { afterNavigate } from '$app/navigation';
 
-	/** @type {{ query: string, sort: string, yearFrom: string, yearTo: string, openAccess: boolean }} */
-	let { query, sort, yearFrom, yearTo, openAccess } = $props();
+    /** @type {{
+     *   query: string,
+     *   sort: string,
+     *   yearFrom: string,
+     *   yearTo: string,
+     *   openAccess: boolean,
+     *   allowSort?: boolean
+     * }} */
+    let {
+        query,
+        sort,
+        yearFrom,
+        yearTo,
+        openAccess,
+        allowSort = true
+    } = $props();
 
-	let panel = $state('');
+    /** @type {'filters' | 'sort' | null} */
+    let panel = $state(null);
 
-	/** @type {HTMLDivElement | undefined} */
-	let controls = $state();
+    /** @type {HTMLDivElement | undefined} */
+    let container;
 
-	const sortOptions = [
-		{ value: 'relevance', label: 'Relevance' },
-		{ value: 'newest', label: 'Newest first' },
-		{ value: 'oldest', label: 'Oldest first' },
-		{ value: 'citations', label: 'Most cited' },
-		{ value: 'citations_asc', label: 'Least cited' }
-	];
+    const sortOptions = [
+        { value: 'relevance', label: 'Relevance' },
+        { value: 'newest', label: 'Newest first' },
+        { value: 'oldest', label: 'Oldest first' },
+        { value: 'citations', label: 'Most cited' },
+        { value: 'citations_asc', label: 'Least cited' }
+    ];
 
-	let sortLabel = $derived(
-		sortOptions.find((option) => option.value === sort)?.label ?? 'Relevance'
-	);
+    let selectedSort = $derived(
+        sortOptions.find((option) => option.value === sort)?.label
+        ?? 'Relevance'
+    );
 
-	let activeFilters = $derived(Number(Boolean(yearFrom || yearTo)) + Number(openAccess));
+    afterNavigate(() => {
+        panel = null;
+    });
 
-	/** @param {string} name */
-	function togglePanel(name) {
-		panel = panel === name ? '' : name;
-	}
+    const buttonClass =
+        'cursor-pointer rounded-md border border-control px-3 py-2 text-sm text-ink transition-colors hover:bg-hover';
 
-	/** @param {MouseEvent} event */
-	function handleOutsideClick(event) {
-		if (event.target instanceof Node && !controls?.contains(event.target)) {
-			panel = '';
-		}
-	}
-
-	afterNavigate(() => {
-		panel = '';
-	});
+    const panelClass =
+        'absolute left-0 top-full z-30 mt-2 min-w-56 rounded-lg border border-control bg-surface p-4 shadow-lg';
 </script>
 
 <svelte:window
-	onclick={handleOutsideClick}
-	onkeydown={(event) => {
-		if (event.key === 'Escape') panel = '';
-	}}
+    onclick={(event) => {
+        if (
+            event.target instanceof Node &&
+            !container?.contains(event.target)
+        ) {
+            panel = null;
+        }
+    }}
+    onkeydown={(event) => {
+        if (event.key === 'Escape') {
+            panel = null;
+        }
+    }}
 />
 
-<div
-	bind:this={controls}
-	class="relative flex flex-wrap items-center gap-2"
-	data-sveltekit-preload-data="off"
->
-	<button
-		type="button"
-		onclick={() => togglePanel('filters')}
-		aria-expanded={panel === 'filters'}
-		class="rounded-md border border-line px-3 py-2 text-sm
-               text-ink transition-colors hover:bg-hover"
-		class:bg-selected={panel === 'filters'}
-	>
-		Filters {activeFilters ? `(${activeFilters})` : ''}
-	</button>
+<div bind:this={container} class="flex items-center gap-2">
+    <div class="relative">
+        <button
+            type="button"
+            aria-expanded={panel === 'filters'}
+            onclick={() => panel = panel === 'filters' ? null : 'filters'}
+            class={[
+                buttonClass,
+                panel === 'filters' && 'bg-selected'
+            ]}
+        >
+            Filters
+        </button>
 
-	<button
-		type="button"
-		onclick={() => togglePanel('sort')}
-		aria-expanded={panel === 'sort'}
-		class="rounded-md border border-line px-3 py-2 text-sm
-               text-ink transition-colors hover:bg-hover"
-		class:bg-selected={panel === 'sort'}
-	>
-		Sort: {sortLabel} ▾
-	</button>
+        {#if panel === 'filters'}
+            <form method="GET" action="/" class={panelClass}>
+                <input type="hidden" name="query" value={query} />
+                <input type="hidden" name="sort" value={sort} />
 
-	{#if panel === 'filters'}
-		<form
-			method="GET"
-			class="absolute top-full left-0 z-40 mt-2 w-[22rem]
-                   max-w-[calc(100vw_-_3rem)] space-y-5 rounded-md
-                   border border-line bg-surface p-5 shadow-md"
-		>
-			<input type="hidden" name="query" value={query} />
-			<input type="hidden" name="sort" value={sort} />
+                <div class="space-y-4">
+                    <label class="block text-xs text-muted">
+                        From year
 
-			<fieldset>
-				<legend class="mb-3 text-sm font-medium text-ink"> Publication year </legend>
+                        <input
+                            type="text"
+                            name="yearFrom"
+                            inputmode="numeric"
+                            pattern="[0-9]{4}"
+                            placeholder="2000"
+                            value={yearFrom}
+                            class="mt-1 block w-full rounded-md
+                                   border border-control bg-surface
+                                   px-3 py-2 text-sm text-ink"
+                        />
+                    </label>
 
-				<div class="grid grid-cols-2 gap-3">
-					<label class="text-xs text-muted">
-						From
+                    <label class="block text-xs text-muted">
+                        To year
 
-						<input
-							type="number"
-							name="yearFrom"
-							value={yearFrom ? Number(yearFrom) : undefined}
-							placeholder="Any"
-							min="1000"
-							max={new Date().getFullYear()}
-							class="mt-1 w-full rounded-md border-control
-                                   bg-surface text-sm text-ink
-                                   placeholder:text-muted focus:border-accent
-                                   focus:ring-0"
-						/>
-					</label>
+                        <input
+                            type="text"
+                            name="yearTo"
+                            inputmode="numeric"
+                            pattern="[0-9]{4}"
+                            placeholder="2026"
+                            value={yearTo}
+                            class="mt-1 block w-full rounded-md
+                                   border border-control bg-surface
+                                   px-3 py-2 text-sm text-ink"
+                        />
+                    </label>
 
-					<label class="text-xs text-muted">
-						To
+                    <label class="flex cursor-pointer items-center
+                                  gap-2 text-sm text-ink">
+                        <input
+                            type="checkbox"
+                            name="openAccess"
+                            value="true"
+                            checked={openAccess}
+                        />
 
-						<input
-							type="number"
-							name="yearTo"
-							value={yearTo ? Number(yearTo) : undefined}
-							placeholder="Any"
-							min="1000"
-							max={new Date().getFullYear()}
-							class="mt-1 w-full rounded-md border-control
-                                   bg-surface text-sm text-ink
-                                   placeholder:text-muted focus:border-accent
-                                   focus:ring-0"
-						/>
-					</label>
-				</div>
-			</fieldset>
+                        Open access only
+                    </label>
 
-			<label class="flex items-center gap-2 text-sm text-ink">
-				<input
-					type="checkbox"
-					name="openAccess"
-					value="true"
-					checked={openAccess}
-					class="rounded-sm border-control text-accent focus:ring-accent"
-				/>
+                    <div class="flex justify-between gap-3 border-t
+                                border-line pt-4">
+                        <a
+                            href={'/?' + new URLSearchParams({ query, sort })}
+                            class="self-center text-xs text-muted underline"
+                        >
+                            Reset
+                        </a>
 
-				Open access only
-			</label>
+                        <button
+                            type="submit"
+                            class="cursor-pointer rounded-md bg-primary
+                                   px-4 py-2 text-sm text-primary-ink
+                                   hover:bg-primary-hover"
+                        >
+                            Apply
+                        </button>
+                    </div>
+                </div>
+            </form>
+        {/if}
+    </div>
 
-			<div class="flex items-center justify-between border-t border-line pt-4">
-				<a
-					href={`?${new URLSearchParams({ query, sort })}`}
-					class="text-sm text-muted hover:text-ink hover:underline"
-				>
-					Reset
-				</a>
+    {#if allowSort}
+        <div class="relative">
+            <button
+                type="button"
+                aria-expanded={panel === 'sort'}
+                onclick={() => panel = panel === 'sort' ? null : 'sort'}
+                class={[
+                    buttonClass,
+                    panel === 'sort' && 'bg-selected'
+                ]}
+            >
+                Sort: {selectedSort} ▾
+            </button>
 
-				<button
-					type="submit"
-					class="rounded-md bg-primary px-4 py-2 text-sm
-                           font-medium text-primary-ink transition-colors
-                           hover:bg-primary-hover"
-				>
-					Apply filters
-				</button>
-			</div>
-		</form>
-	{:else if panel === 'sort'}
-		<form
-			method="GET"
-			class="absolute top-full left-0 z-40 mt-2 flex w-52
-                   flex-col rounded-md border border-line
-                   bg-surface p-1 shadow-md"
-		>
-			<input type="hidden" name="query" value={query} />
-			<input type="hidden" name="yearFrom" value={yearFrom} />
-			<input type="hidden" name="yearTo" value={yearTo} />
-			<input type="hidden" name="openAccess" value={String(openAccess)} />
+            {#if panel === 'sort'}
+                <form method="GET" action="/" class={panelClass}>
+                    <input type="hidden" name="query" value={query} />
+                    <input type="hidden" name="yearFrom" value={yearFrom} />
+                    <input type="hidden" name="yearTo" value={yearTo} />
 
-			{#each sortOptions as option (option.value)}
-				<button
-					type="submit"
-					name="sort"
-					value={option.value}
-					class="flex items-center justify-between rounded-sm
-                           px-3 py-2.5 text-left text-sm text-ink
-                           transition-colors hover:bg-hover"
-					class:bg-selected={sort === option.value}
-				>
-					{option.label}
+                    {#if openAccess}
+                        <input type="hidden" name="openAccess" value="true" />
+                    {/if}
 
-					{#if sort === option.value}
-						<span>✓</span>
-					{/if}
-				</button>
-			{/each}
-		</form>
-	{/if}
+                    {#each sortOptions as option}
+                        <button
+                            type="submit"
+                            name="sort"
+                            value={option.value}
+                            class={[
+                                'block w-full cursor-pointer rounded-md px-3 py-2 text-left text-sm hover:bg-hover',
+                                sort === option.value && 'bg-selected'
+                            ]}
+                        >
+                            {option.label}
+                        </button>
+                    {/each}
+                </form>
+            {/if}
+        </div>
+    {:else}
+        <span class="text-xs text-muted">
+            Sorted by relevance
+        </span>
+    {/if}
 </div>
