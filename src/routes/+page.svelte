@@ -1,5 +1,6 @@
 <script>
 	import { navigating } from '$app/state';
+
 	import PaperCard from '#lib/components/PaperCard.svelte';
 	import SearchFilters from '#lib/components/SearchFilters.svelte';
 	import LibraryActions from '#lib/components/LibraryActions.svelte';
@@ -9,6 +10,32 @@
 
 	let view = $state('list');
 
+	const loadingMessages = [
+		'Searching the literature...',
+		'Scouring academic archives...',
+		'Exploring the research landscape...',
+		'Finding relevant publications...',
+		'Gathering the literature...',
+		'Tracing scholarly connections...',
+		'Consulting the index...'
+	];
+
+	let loadingMessage = $state(loadingMessages[0]);
+
+	let pendingQuery = $derived(
+		navigating.to?.url.pathname === '/'
+			? (navigating.to.url.searchParams.get('query')?.trim() ?? '')
+			: ''
+	);
+
+	let searching = $derived(Boolean(pendingQuery));
+
+	$effect(() => {
+		if (pendingQuery) {
+			loadingMessage = loadingMessages[Math.floor(Math.random() * loadingMessages.length)];
+		}
+	});
+
 	let pageNumbers = $derived.by(() => {
 		const start = Math.max(1, Math.min(data.page - 2, data.totalPages - 4));
 
@@ -17,9 +44,7 @@
 		return Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index);
 	});
 
-	/**
-	 * @param {number} page
-	 */
+	/** @param {number} page */
 	function pageHref(page) {
 		const params = new URLSearchParams({
 			query: data.query,
@@ -46,7 +71,12 @@
 		'min-w-0 flex-1 rounded-lg border border-control bg-surface px-4 py-3 text-sm text-ink';
 
 	const buttonClass =
-		'cursor-pointer rounded-lg bg-primary px-5 py-3 text-sm font-medium text-primary-ink transition-colors hover:bg-primary-hover';
+		'action-control cursor-pointer rounded-lg bg-primary px-5 py-3 text-sm font-medium text-primary-ink transition-colors hover:bg-primary-hover disabled:cursor-wait disabled:opacity-60';
+
+	const resultsClass = $derived([
+		'mt-3',
+		view === 'grid' ? 'grid grid-cols-1 gap-5 md:grid-cols-2' : 'divide-y divide-line'
+	]);
 </script>
 
 <svelte:head>
@@ -55,14 +85,56 @@
 	</title>
 </svelte:head>
 
-{#if !data.query}
+<!-- Reusable loading skeleton -->
+
+{#snippet searchSkeleton()}
+	<div aria-hidden="true" class={resultsClass}>
+		{#each Array.from({ length: view === 'grid' ? 4 : 3 }) as _, index (index)}
+			<div
+				class={[
+					'space-y-4 motion-safe:animate-pulse',
+					view === 'grid' ? 'rounded-lg border border-line p-5' : 'py-6'
+				]}
+				style:animation-delay={`${index * 120}ms`}
+			>
+				<div class="flex items-center gap-3">
+					<div class="h-3 w-10 rounded bg-selected"></div>
+					<div class="h-3 w-20 rounded bg-hover"></div>
+				</div>
+
+				<div class="space-y-2">
+					<div class="h-6 w-11/12 rounded bg-selected/70"></div>
+					<div class="h-6 w-3/5 rounded bg-selected/70"></div>
+				</div>
+
+				<div class="h-3 w-2/3 rounded bg-hover"></div>
+
+				<div class="h-3 w-1/3 rounded bg-hover"></div>
+
+				<div class="space-y-2 pt-2">
+					<div class="h-3 w-full rounded bg-hover"></div>
+					<div class="h-3 w-11/12 rounded bg-hover"></div>
+					<div class="h-3 w-4/5 rounded bg-hover"></div>
+				</div>
+
+				<div class="flex gap-4 pt-2">
+					<div class="h-3 w-16 rounded bg-selected/60"></div>
+					<div class="h-3 w-10 rounded bg-selected/60"></div>
+					<div class="h-3 w-14 rounded bg-selected/60"></div>
+				</div>
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#if !data.query && !searching}
+	<!-- Landing page -->
+
 	<section
 		class="mx-auto grid min-h-[75vh] max-w-6xl
                grid-cols-1 items-center gap-12
                px-6 py-16 lg:grid-cols-2 lg:gap-20"
 	>
-		<!-- Description -->
-
 		<div>
 			<h1
 				class="font-serif text-5xl leading-tight
@@ -71,24 +143,16 @@
 				A quieter space for academic discovery.
 			</h1>
 
-			<p
-				class="mt-6 max-w-md text-base
-                      leading-relaxed text-muted"
-			>
+			<p class="mt-6 max-w-md text-base leading-relaxed text-muted">
 				LiteraWeave is an academic literature discovery platform built on OpenAlex. Explore
 				publications across disciplines, discover emerging research and follow the ideas that
 				interest you.
 			</p>
 
-			<p
-				class="mt-4 max-w-md text-sm
-                      leading-relaxed text-muted"
-			>
+			<p class="mt-4 max-w-md text-sm leading-relaxed text-muted">
 				Designed for researchers, students and the intellectually curious.
 			</p>
 		</div>
-
-		<!-- Search and get started -->
 
 		<div
 			class="flex flex-col justify-between gap-16
@@ -140,199 +204,216 @@
 		</div>
 	</section>
 {:else}
+	<!-- Search results page -->
+
 	<section class="mx-auto min-h-[75vh] max-w-6xl px-6 py-8">
 		<form method="GET" action="/" class="flex gap-3">
 			<input
 				type="search"
 				name="query"
-				value={data.query}
+				value={pendingQuery || data.query}
 				aria-label="Search academic literature"
 				required
 				class={inputClass}
 			/>
 
-			<button type="submit" class={buttonClass}> Search </button>
+			<button type="submit" disabled={searching} class={buttonClass}>
+				{searching ? 'Searching...' : 'Search'}
+			</button>
 		</form>
 
 		<!-- Search controls -->
 
-		<div
-			class="my-5 flex flex-wrap items-center
-                   justify-between gap-4"
-		>
-			<SearchFilters
-				query={data.query}
-				sort={data.sort}
-				yearFrom={data.yearFrom}
-				yearTo={data.yearTo}
-				openAccess={data.openAccess}
-				allowSort={Boolean(data.user)}
-			/>
+		{#if data.query}
+			<div class="my-5 flex flex-wrap items-center justify-between gap-4">
+				<SearchFilters
+					query={data.query}
+					sort={data.sort}
+					yearFrom={data.yearFrom}
+					yearTo={data.yearTo}
+					openAccess={data.openAccess}
+					allowSort={Boolean(data.user)}
+				/>
 
-			<div
-				class="flex overflow-hidden rounded-md
-                        border border-control"
-			>
-				<button
-					type="button"
-					aria-pressed={view === 'list'}
-					onclick={() => (view = 'list')}
-					class={[
-						'cursor-pointer px-3 py-2 text-xs transition-colors hover:bg-hover',
-						view === 'list' && 'bg-selected text-selected-ink'
-					]}
-				>
-					List
-				</button>
+				<div class="flex overflow-hidden rounded-md border border-control">
+					<button
+						type="button"
+						aria-pressed={view === 'list'}
+						onclick={() => (view = 'list')}
+						class={[
+							'cursor-pointer px-3 py-2 text-xs transition-colors hover:bg-hover',
+							view === 'list' && 'bg-selected text-selected-ink'
+						]}
+					>
+						List
+					</button>
 
-				<button
-					type="button"
-					aria-pressed={view === 'grid'}
-					onclick={() => (view = 'grid')}
-					class={[
-						'cursor-pointer px-3 py-2 text-xs transition-colors hover:bg-hover',
-						view === 'grid' && 'bg-selected text-selected-ink'
-					]}
-				>
-					Grid
-				</button>
+					<button
+						type="button"
+						aria-pressed={view === 'grid'}
+						onclick={() => (view = 'grid')}
+						class={[
+							'cursor-pointer px-3 py-2 text-xs transition-colors hover:bg-hover',
+							view === 'grid' && 'bg-selected text-selected-ink'
+						]}
+					>
+						Grid
+					</button>
+				</div>
 			</div>
-		</div>
-
-		<div
-			class="flex flex-wrap justify-between gap-3
-                   border-t border-line py-4 text-xs text-muted"
-		>
-			<p>
-				{data.total.toLocaleString()} publications found
-
-				{#if data.previewLimited}
-					· Top 100 available
-				{/if}
-			</p>
-
-			{#if data.totalPages > 0}
-				<p>Page {data.page} of {data.totalPages}</p>
-			{/if}
-		</div>
-
-		{#if navigating.to}
-			<p role="status" class="py-3 text-sm text-muted">Loading publications...</p>
 		{/if}
 
-		{#if data.error}
-			<p role="alert" class="py-10 text-sm text-ink">
-				{data.error}
-			</p>
-		{:else if data.papers.length === 0}
-			<p class="py-10 text-sm text-muted">No publications found.</p>
+		{#if searching}
+			<!-- Loading state -->
+
+			<div class="mt-5 border-t border-line py-4">
+				<div role="status" aria-live="polite" class="flex items-center gap-3 text-sm text-muted">
+					<span
+						aria-hidden="true"
+						class="size-2 rounded-full bg-primary
+                               motion-safe:animate-pulse"
+					></span>
+
+					{loadingMessage}
+				</div>
+
+				{@render searchSkeleton()}
+			</div>
 		{:else}
-			<!-- Only this container changes with list/grid -->
+			<!-- Results summary -->
 
 			<div
-				id="search-results"
-				class={[
-					'mt-3',
-					view === 'grid' ? 'grid grid-cols-1 gap-5 md:grid-cols-2' : 'divide-y divide-line'
-				]}
+				class="flex flex-wrap justify-between gap-3
+                       border-t border-line py-4 text-xs text-muted"
 			>
-				{#each data.papers as paper (paper.id)}
-					<div class={[view === 'grid' ? 'rounded-lg border border-line p-5' : 'py-6']}>
-						<PaperCard {paper} />
+				<p>
+					{data.total.toLocaleString()} publications found
 
-						{#if data.user && !data.libraryError}
-							<LibraryActions
-								workId={paper.id}
-								initialBookmarked={data.bookmarkedIds.includes(paper.id)}
-							/>
-						{/if}
-					</div>
-				{/each}
+					{#if data.previewLimited}
+						· Top 100 available
+					{/if}
+				</p>
+
+				{#if data.totalPages > 0}
+					<p>Page {data.page} of {data.totalPages}</p>
+				{/if}
 			</div>
 
-			<!-- Pagination -->
+			{#if data.error}
+				<p role="alert" class="py-10 text-sm text-ink">
+					{data.error}
+				</p>
+			{:else if data.papers.length === 0}
+				<p class="py-10 text-sm text-muted">No publications found.</p>
+			{:else}
+				<!-- Publication list -->
 
-			{#if data.totalPages > 1}
-				<nav
-					aria-label="Search result pages"
-					class="mt-8 flex flex-wrap items-center
-                           justify-center gap-2"
-				>
-					{#if data.page > 1}
-						<a
-							href={pageHref(data.page - 1)}
-							data-sveltekit-preload-data="false"
-							class="rounded-md border border-control
-                                   px-3 py-2 text-xs hover:bg-hover"
-						>
-							Previous
-						</a>
-					{/if}
+				<div id="search-results" class={resultsClass}>
+					{#each data.papers as paper (paper.id)}
+						<div class={[view === 'grid' ? 'rounded-lg border border-line p-5' : 'py-6']}>
+							<PaperCard {paper} />
 
-					{#each pageNumbers as number}
-						<a
-							href={pageHref(number)}
-							aria-current={data.page === number ? 'page' : undefined}
-							data-sveltekit-preload-data="false"
-							class={[
-								'rounded-md border border-control px-3 py-2 text-xs transition-colors hover:bg-hover',
-								data.page === number && 'bg-selected text-selected-ink'
-							]}
-						>
-							{number}
-						</a>
+							{#if data.user && !data.libraryError}
+								<div class="mt-4 border-t border-line pt-3">
+									<LibraryActions
+										workId={paper.id}
+										initialBookmarked={data.bookmarkedIds.includes(paper.id)}
+									/>
+								</div>
+							{/if}
+						</div>
 					{/each}
+				</div>
 
-					{#if data.page < data.totalPages}
+				<!-- Pagination -->
+
+				{#if data.totalPages > 1}
+					<nav
+						aria-label="Search result pages"
+						class="mt-8 flex flex-wrap items-center
+                               justify-center gap-2"
+					>
+						{#if data.page > 1}
+							<a
+								href={pageHref(data.page - 1)}
+								data-sveltekit-preload-data="false"
+								class="action-control cursor-pointer rounded-md
+                                       border border-control px-3 py-2
+                                       text-xs hover:bg-hover"
+							>
+								Previous
+							</a>
+						{/if}
+
+						{#each pageNumbers as number (number)}
+							<a
+								href={pageHref(number)}
+								aria-current={data.page === number ? 'page' : undefined}
+								data-sveltekit-preload-data="false"
+								class={[
+									'action-control cursor-pointer rounded-md border border-control px-3 py-2 text-xs transition-colors hover:bg-hover',
+									data.page === number && 'bg-selected text-selected-ink'
+								]}
+							>
+								{number}
+							</a>
+						{/each}
+
+						{#if data.page < data.totalPages}
+							<a
+								href={pageHref(data.page + 1)}
+								data-sveltekit-preload-data="false"
+								class="action-control cursor-pointer rounded-md
+                                       border border-control px-3 py-2
+                                       text-xs hover:bg-hover"
+							>
+								Next
+							</a>
+						{/if}
+					</nav>
+				{/if}
+
+				<!-- Guest notice -->
+
+				{#if !data.user}
+					<aside
+						class="mt-12 rounded-lg border border-line
+                               bg-hover px-6 py-8 text-center"
+					>
+						<h2 class="font-serif text-2xl text-ink">Make more of your research.</h2>
+
+						<p
+							class="mx-auto mt-3 max-w-lg text-sm
+                                   leading-relaxed text-muted"
+						>
+							Create a free account to see more results and use free management tools.
+						</p>
+
+						<p class="mt-2 text-xs text-muted">
+							Save publications, create custom folders and organize your research with personal
+							tags.
+						</p>
+
 						<a
-							href={pageHref(data.page + 1)}
-							data-sveltekit-preload-data="false"
-							class="rounded-md border border-control
-                                   px-3 py-2 text-xs hover:bg-hover"
+							href="/signup"
+							class="action-control group mt-5 inline-flex
+                                   cursor-pointer items-center gap-3
+                                   rounded-lg bg-primary px-6 py-3
+                                   text-sm font-medium text-primary-ink
+                                   transition-colors hover:bg-primary-hover"
 						>
-							Next
+							Get started
+
+							<span
+								aria-hidden="true"
+								class="transition-transform
+                                       motion-safe:group-hover:translate-x-1"
+							>
+								→
+							</span>
 						</a>
-					{/if}
-				</nav>
-			{/if}
-
-			<!-- Guest notice -->
-
-			{#if !data.user}
-				<aside
-					class="mt-12 rounded-lg border border-line
-                           bg-hover px-6 py-8 text-center"
-				>
-					<h2 class="font-serif text-2xl text-ink">Make more of your research.</h2>
-
-					<p
-						class="mx-auto mt-3 max-w-lg text-sm
-                              leading-relaxed text-muted"
-					>
-						Create a free account to see more results and use free management tools.
-					</p>
-
-					<p class="mt-2 text-xs text-muted">Bookmarks and custom folders are coming soon.</p>
-
-					<a
-						href="/signup"
-						class="group mt-5 inline-flex cursor-pointer
-                               items-center gap-3 rounded-lg
-                               bg-primary px-6 py-3 text-sm
-                               font-medium text-primary-ink
-                               transition-colors hover:bg-primary-hover"
-					>
-						Get started
-
-						<span
-							aria-hidden="true"
-							class="transition-transform
-                                   motion-safe:group-hover:translate-x-1"
-						>
-							→
-						</span>
-					</a>
-				</aside>
+					</aside>
+				{/if}
 			{/if}
 		{/if}
 	</section>
