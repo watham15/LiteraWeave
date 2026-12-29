@@ -1,48 +1,66 @@
-import {
-    readSearchParams,
-    searchWorks
-} from '#lib/server/search.js';
+import { readSearchParams, searchWorks } from '#lib/server/search.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ url, fetch, locals }) {
-    const user = await locals.getUser();
+	const user = await locals.getUser();
 
-    const params = readSearchParams(url, Boolean(user));
+	const params = readSearchParams(url, Boolean(user));
 
-    const defaults = {
-        ...params,
-        papers: [],
-        total: 0,
-        totalPages: 0,
-        previewLimited: false,
-        error: null
-    };
+	/** @type {string[]} */
+	let bookmarkedIds = [];
 
-    if (!params.query) {
-        return defaults;
-    }
+	let libraryError = false;
 
-    const response = await searchWorks(params, fetch);
-    const result = await response.json();
+	const defaults = {
+		...params,
+		papers: [],
+		total: 0,
+		totalPages: 0,
+		previewLimited: false,
+		bookmarkedIds,
+		libraryError,
+		error: null
+	};
 
-    if (!response.ok) {
-        return {
-            ...defaults,
-            error: result.error ?? 'Search request failed.'
-        };
-    }
+	if (!params.query) {
+		return defaults;
+	}
 
-    return {
-        ...defaults,
-        papers: result.results,
-        total: result.meta.count,
+	const response = await searchWorks(params, fetch);
+	const result = await response.json();
 
-        totalPages: Math.min(
-            params.maxPages,
-            Math.ceil(result.meta.count / params.perPage)
-        ),
+	if (!response.ok) {
+		return {
+			...defaults,
+			error: result.error ?? 'Search request failed.'
+		};
+	}
 
-        previewLimited:
-            !user && result.meta.count > 100
-    };
+	if (user && result.results.length) {
+		const ids = result.results.map((/** @type {{ id: string }} */ paper) => paper.id);
+
+		const { data, error } = await locals.supabase
+			.from('library_items')
+			.select('work_id')
+			.eq('user_id', user.id)
+			.in('work_id', ids)
+			.not('bookmarked_at', 'is', null);
+
+		libraryError = Boolean(error);
+
+		bookmarkedIds = (data ?? []).map((item) => item.work_id);
+	}
+
+	return {
+		...defaults,
+		papers: result.results,
+		total: result.meta.count,
+
+		totalPages: Math.min(params.maxPages, Math.ceil(result.meta.count / params.perPage)),
+
+		previewLimited: !user && result.meta.count > 100,
+
+		bookmarkedIds,
+		libraryError
+	};
 }

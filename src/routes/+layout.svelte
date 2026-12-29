@@ -1,34 +1,45 @@
 <script>
+	import { navigating, page } from '$app/state';
+
 	import './layout.css';
 	import Navbar from '#lib/components/Navbar.svelte';
+	import Sidebar from '#lib/components/Sidebar.svelte';
 
-	let { children } = $props();
+	/** @type {{
+	 *   data: import('./$types').LayoutData,
+	 *   children: import('svelte').Snippet
+	 * }} */
+	let { data, children } = $props();
+
+	let showSidebar = $derived(
+		page.url.pathname !== '/' ||
+			Boolean(page.url.searchParams.get('query')?.trim()) ||
+			(navigating.to?.url.pathname === '/' &&
+				Boolean(navigating.to.url.searchParams.get('query')?.trim()))
+	);
 </script>
 
 <div class="flex min-h-screen flex-col bg-canvas text-ink antialiased">
 	<Navbar />
 
-	<div class="flex-1">
-		{@render children()}
+	<div
+		class={[
+			'flex-1',
+			showSidebar &&
+				'grid min-h-[80vh] grid-cols-1 md:grid-cols-[15rem_minmax(0,1fr)] md:items-start'
+		]}
+	>
+		{#if showSidebar}
+			<Sidebar
+				signedIn={Boolean(data.user)}
+				folders={data.folders}
+				tags={data.tags}
+				catalogError={data.catalogError}
+			/>
+		{/if}
+
+		<div class="min-w-0">
+			{@render children()}
+		</div>
 	</div>
-
-	<!-- <footer class="border-t border-stone-200 px-6 py-5">
-        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-            <span class="text-sm font-semibold">
-                citefield.
-            </span>
-
-            <p class="text-xs text-stone-500">
-                Scholarly data provided by
-                <a
-                    href="https://openalex.org"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="underline underline-offset-2 hover:text-stone-900"
-                >
-                    OpenAlex
-                </a>
-            </p>
-        </div>
-    </footer> -->
 </div>
