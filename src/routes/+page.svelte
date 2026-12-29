@@ -4,6 +4,7 @@
 	import PaperCard from '#lib/components/PaperCard.svelte';
 	import SearchFilters from '#lib/components/SearchFilters.svelte';
 	import LibraryActions from '#lib/components/LibraryActions.svelte';
+	import { resolve } from '$app/paths';
 
 	/** @type {{ data: import('./$types').PageData }} */
 	let { data } = $props();
@@ -140,17 +141,16 @@
 				class="font-serif text-5xl leading-tight
                        tracking-tight text-ink md:text-6xl"
 			>
-				A quieter space for academic discovery.
+				A space for academic discovery.
 			</h1>
 
 			<p class="mt-6 max-w-md text-base leading-relaxed text-muted">
-				LiteraWeave is an academic literature discovery platform built on OpenAlex. Explore
-				publications across disciplines, discover emerging research and follow the ideas that
-				interest you.
+				LiteraWeave is an academic publications discovery platform. Explore
+				publications across disciplines, and make the most of your research.
 			</p>
 
 			<p class="mt-4 max-w-md text-sm leading-relaxed text-muted">
-				Designed for researchers, students and the intellectually curious.
+				Made for researchers and students and the curious mind.
 			</p>
 		</div>
 
@@ -395,7 +395,7 @@
 						</p>
 
 						<a
-							href="/signup"
+							href={resolve("/signup")}
 							class="action-control group mt-5 inline-flex
                                    cursor-pointer items-center gap-3
                                    rounded-lg bg-primary px-6 py-3

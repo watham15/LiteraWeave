@@ -1,4 +1,6 @@
 <script>
+	import { invalidate } from '$app/navigation';
+
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import FolderPlus from '@lucide/svelte/icons/folder-plus';
 	import Tag from '@lucide/svelte/icons/tag';
@@ -182,12 +184,15 @@
 				name: name.trim()
 			});
 
-			await post({
-				action: `set-${kind}`,
-				workId,
-				targetId: entry.id,
-				enabled: true
-			});
+			await Promise.all([
+				post({
+					action: `set-${kind}`,
+					workId,
+					targetId: entry.id,
+					enabled: true
+				}),
+				invalidate('app:library-catalog')
+			]);
 
 			name = '';
 

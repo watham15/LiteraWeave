@@ -7,6 +7,7 @@
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 
 	import LibraryActions from '#lib/components/LibraryActions.svelte';
+	import { resolve } from '$app/paths';
 
 	/** @type {{ data: import('./$types').PageData }} */
 	let { data } = $props();
@@ -252,7 +253,7 @@
 			<p class="mt-4 font-serif text-xl text-ink">No saved publications yet.</p>
 
 			<a
-				href="/"
+				href={resolve("/dashboard")}
 				class="action-control mt-5 inline-block
                        rounded-md bg-primary px-5 py-2.5
                        text-sm text-primary-ink hover:bg-primary-hover"
